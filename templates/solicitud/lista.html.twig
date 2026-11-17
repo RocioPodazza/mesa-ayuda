@@ -1,0 +1,19 @@
+{# templates/solicitud/lista.html.twig #}
+{% extends 'base.html.twig' %}
+
+{% block titulo %}Solicitudes — Mesa de ayuda{% endblock %}
+
+{% block contenido %}
+<table border="1">
+<tr><th>ID</th><th>Título</th><th>Estado</th></tr>
+{% for id, s in solicitudes %}
+<tr>
+<td>{{ id }}</td>
+<td><a href="{{ path('solicitud_detalle', {id: id}) }}">{{ s.titulo }}</a></td>
+<td>{{ estados[s.estado] }}</td>
+</tr>
+{% else %}
+<tr><td colspan="3">No hay solicitudes</td></tr>
+{% endfor %}
+</table>
+{% endblock %}

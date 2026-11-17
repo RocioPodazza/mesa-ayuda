@@ -1,0 +1,10 @@
+{# templates/solicitud/detalle.html.twig #}
+{% extends 'base.html.twig' %}
+
+{% block titulo %}Solicitud #{{ id }} — Mesa de ayuda{% endblock %}
+
+{% block contenido %}
+    <h3>Detalle de la solicitud #{{ id }}</h3>
+    <p><strong>Título:</strong> {{ solicitud.titulo }}</p>
+    <p><strong>Estado:</strong> {{ estados[solicitud.estado] }}</p>
+{% endblock %}
