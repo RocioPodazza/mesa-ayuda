@@ -3,6 +3,7 @@
 namespace App\Controller;
 
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
@@ -15,12 +16,12 @@ final class SolicitudController
     {
         if (!$session->has('solicitudes')) {
             $session->set('solicitudes', [
-                201 => 'Impresora no enciende',
-                202 => 'Computadora rota',
-                203 => 'Sistema caido',
-                204 => 'Teclado no funciona',
-                205 => 'Monitor titila',
-                206 => 'Documentación faltante'
+                201 => ['titulo' => 'Impresora no enciende', 'estado' => 'abierta'],
+                202 => ['titulo' => 'Computadora rota', 'estado' => 'abierta'],
+                203 => ['titulo' => 'Sistema caido', 'estado' => 'cerrada'],
+                204 => ['titulo' => 'Teclado no funciona', 'estado' => 'abierta'],
+                205 => ['titulo' => 'Monitor titila', 'estado' => 'abierta'],
+                206 => ['titulo' => 'Documentacion faltante', 'estado' => 'cerrada']
             ]);
         }
 
@@ -32,11 +33,14 @@ final class SolicitudController
     public function lista(Request $request): Response
     {
         $solicitudes = $this->getSolicitudes($request->getSession());
-        $html = "<h3>Listado de solicitudes</h3><ul>";
-        foreach ($solicitudes as $id => $titulo) {
-            $html .= "<p>$id - $titulo</p>";
+        $estado = $request->query->get('estado');
+        //Si se ingreso un estado = /solicitudes?estado=abierta
+        if ($estado !== null && $estado !== '') {
+            $solicitudes = array_filter($solicitudes, function ($solicitud) use ($estado) {
+                return $solicitud['estado'] === $estado;
+            });
         }
-        return new Response($html);
+        return new JsonResponse(['filtro_estado' => $estado ?? 'ninguno','total' => count($solicitudes),'solicitudes' => $solicitudes,]);
     }
 
     //Muestra el formulario para crear una nueva solicitud
