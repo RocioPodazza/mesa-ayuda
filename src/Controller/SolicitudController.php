@@ -15,8 +15,8 @@ final class SolicitudController extends AbstractController
     //Listado de las solicitudes - provisional
     private function getSolicitudes(SessionInterface $session): array
     {
-        if (!$session->has('solicitudes')) {
-            $session->set('solicitudes', [
+        if (!$session->has('listadoDeSolicitudes')) {
+            $session->set('listadoDeSolicitudes', [
                 201 => ['titulo' => 'Impresora no enciende', 'estado' => 'abierta'],
                 202 => ['titulo' => 'Computadora rota', 'estado' => 'abierta'],
                 203 => ['titulo' => 'Sistema caido', 'estado' => 'cerrada'],
@@ -26,7 +26,7 @@ final class SolicitudController extends AbstractController
             ]);
         }
 
-        return $session->get('solicitudes');
+        return $session->get('listadoDeSolicitudes');
     }
 
     private function getEstados (SessionInterface $session): array
@@ -82,11 +82,14 @@ final class SolicitudController extends AbstractController
         $session = $request->getSession();
         $solicitudes = $this->getSolicitudes($session);
 
-        $descripcion = $request->request->get('descripcion');
+        $descripcion = trim((string) $request->request->get('descripcion', ''));
+        if ($descripcion === '') {
+            return new Response ('Debe tener un titulo', 422);
+        }
         $nuevoId = empty($solicitudes) ? 201 : max(array_keys($solicitudes)) + 1;
 
-        $solicitudes[$nuevoId] = "$descripcion";
-        $session->set('solicitudes', $solicitudes);
+        $solicitudes[$nuevoId] = ['titulo' => $descripcion, 'estado' => 'abierta'];
+        $session->set('listadoDeSolicitudes', $solicitudes);
 
         return new RedirectResponse('/solicitudes');
     }
