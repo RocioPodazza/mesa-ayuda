@@ -1,33 +1,21 @@
 <?php
-
+//Semana 5 - controller que contiene todo (mal)
 namespace App\Controller;
 
 use Symfony\Component\HttpFoundation\Response;
-use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RedirectResponse;
+use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Session\SessionInterface;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 
+use App\Service\RegistroSolicitudService;
+use App\Exception\ReglaNegocioException;
+use App\Repository\SolicitudRepository;
+
 final class SolicitudController extends AbstractController
 {
-    //Listado de las solicitudes - provisional
-    private function getSolicitudes(SessionInterface $session): array
-    {
-        if (!$session->has('listadoDeSolicitudes')) {
-            $session->set('listadoDeSolicitudes', [
-                201 => ['titulo' => 'Impresora no enciende', 'estado' => 'abierta'],
-                202 => ['titulo' => 'Computadora rota', 'estado' => 'abierta'],
-                203 => ['titulo' => 'Sistema caido', 'estado' => 'cerrada'],
-                204 => ['titulo' => 'Teclado no funciona', 'estado' => 'abierta'],
-                205 => ['titulo' => 'Monitor titila', 'estado' => 'abierta'],
-                206 => ['titulo' => 'Documentacion faltante', 'estado' => 'cerrada']
-            ]);
-        }
-
-        return $session->get('listadoDeSolicitudes');
-    }
 
     private function getEstados (SessionInterface $session): array
     {
@@ -42,16 +30,14 @@ final class SolicitudController extends AbstractController
 
     //Muestra las solicitudes existentes
     #[Route('/solicitudes', name: 'solicitud_lista', methods: ['GET'])]
-    public function lista(Request $request): Response
+    public function lista(Request $request, SolicitudRepository $repository): Response
     {
-        $solicitudes = $this->getSolicitudes($request->getSession());
+        $solicitudes = $repository->findAll();
         $estados = $this->getEstados($request->getSession());
         $estado = $request->query->get('estado');
         //Si se ingreso un estado = /solicitudes?estado=abierta
         if ($estado !== null && $estado !== '') {
-            $solicitudes = array_filter($solicitudes, function ($solicitud) use ($estado) {
-                return $solicitud['estado'] === $estado;
-            });
+            $solicitudes = array_filter($solicitudes, fn($s) => $s['estado'] === $estado);
         }
         return $this->render('solicitud/lista.html.twig', ['solicitudes' => $solicitudes, 'estados' => $estados]);
         //return new JsonResponse(['filtro_estado' => $estado ?? 'ninguno','total' => count($solicitudes),'solicitudes' => $solicitudes,]);
@@ -65,7 +51,10 @@ final class SolicitudController extends AbstractController
             <h3>Nueva solicitud</h3>
             <form method="POST" action="/solicitudes/crear">                
                 <label>Causante de la solicitud: 
-                    <input type="text" name="descripcion" placeholder="Ej. Monitor que parpadea" required>
+                    <input type="text" name="titulo" placeholder="Ej. Monitor roto" required>
+                </label><br><br>
+                <label>Descripción:
+                    <input type="text" name="descripcion" placeholder="Ej. El monitor parpadea al encenderlo" required>
                 </label><br><br>
                 
                 <button type="submit">Crear solicitud</button>
@@ -76,7 +65,7 @@ final class SolicitudController extends AbstractController
     }
 
     //Adiciona la nueva solicitud
-    #[Route('/solicitudes/crear', name: 'solicitud_crear', methods: ['POST'])]
+    /**#[Route('/solicitudes/crear', name: 'solicitud_crear', methods: ['POST'])]
     public function crear(Request $request)
     {
         $session = $request->getSession();
@@ -92,22 +81,33 @@ final class SolicitudController extends AbstractController
         $session->set('listadoDeSolicitudes', $solicitudes);
 
         return new RedirectResponse('/solicitudes');
+    }**/
+
+    #[Route('/solicitudes/crear', name: 'solicitud_crear', methods: ['POST'])]
+    public function crear(RegistroSolicitudService $service, Request $request): Response
+    {
+        try {
+            $service->registrar(
+            trim((string) $request->request->get('titulo', '')),
+            trim((string) $request->request->get('descripcion', ''))
+            );
+        } catch (ReglaNegocioException $e) {
+            return new JsonResponse(['ok' => false, 'mensaje' => $e->getMessage()], 422);
+        }
+        return new RedirectResponse('/solicitudes');
     }
 
     //Muestra la solicitud con el id buscado
     #[Route('/solicitudes/{id}', name: 'solicitud_detalle', methods: ['GET'])]
-    public function detalle(int $id, Request $request): Response
+    public function detalle(int $id, Request $request, SolicitudRepository $repository): Response
     {
-        $session = $request->getSession();
-        $solicitudes = $this->getSolicitudes($request->getSession());
-        $estados = $this->getEstados($request->getSession());
+        $solicitud = $repository->findById($id);
 
-        if (!isset($solicitudes[$id])) {
+        if (!$solicitud) {
             return new Response('Solicitud no encontrada', 404);
         }
 
-        return $this->render('solicitud/detalle.html.twig', ['id' => $id, 'solicitud' => $solicitudes[$id], 'estados' => $estados]);
-        //return new Response("#$id - $titulo, $estado.");
+        return $this->render('solicitud/detalle.html.twig', ['id' => $id, 'solicitud' => $solicitud]);
     }
 
 }

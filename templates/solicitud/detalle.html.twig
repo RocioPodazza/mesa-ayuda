@@ -6,5 +6,6 @@
 {% block contenido %}
     <h3>Detalle de la solicitud #{{ id }}</h3>
     <p><strong>Título:</strong> {{ solicitud.titulo }}</p>
-    <p><strong>Estado:</strong> {{ estados[solicitud.estado] }}</p>
+    <p><strong>Descripcion:</strong> {{ solicitud.descripcion }}</p>
+    <p><strong>Estado:</strong> {{ solicitud.estado }}</p>
 {% endblock %}
