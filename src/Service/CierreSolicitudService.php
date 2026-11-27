@@ -4,14 +4,15 @@ namespace App\Service;
 
 use App\Exception\ReglaNegocioException;
 use App\Repository\SolicitudRepository;
+use App\Service\Notificador\Notificador;
 
 final class CierreSolicitudService
 {
     public function __construct(
-        private SolicitudRepository $repository
+        private SolicitudRepository $repository, private Notificador $notificador
     ) {}
 
-    public function cerrar(int $id): void
+    public function cerrar(int $id): string
     {
         $solicitud = $this->repository->findById($id);
 
@@ -24,5 +25,6 @@ final class CierreSolicitudService
         }
 
         $this->repository->cerrarSolicitud($id);
+        return $this->notificador->notificar("La solicitud #$id ({$solicitud['titulo']}) fue cerrada.");
     }
 }

@@ -14,6 +14,7 @@ use App\Service\RegistroSolicitudService;
 use App\Exception\ReglaNegocioException;
 use App\Repository\SolicitudRepository;
 use App\Service\CierreSolicitudService;
+use App\Service\Notificador\Notificador;
 
 final class SolicitudController extends AbstractController
 {
@@ -84,28 +85,33 @@ final class SolicitudController extends AbstractController
         return new RedirectResponse('/solicitudes');
     }**/
 
+    //Crear la solicitud
     #[Route('/solicitudes/crear', name: 'solicitud_crear', methods: ['POST'])]
     public function crear(RegistroSolicitudService $service, Request $request): Response
     {
         try {
-            $service->registrar(
+            [$id, $mensaje] = $service->registrar(
             trim((string) $request->request->get('titulo', '')),
             trim((string) $request->request->get('descripcion', ''))
             );
         } catch (ReglaNegocioException $e) {
             return new JsonResponse(['ok' => false, 'mensaje' => $e->getMessage()], 422);
         }
+        $this->addFlash('success', $mensaje);
         return new RedirectResponse('/solicitudes');
     }
 
+    //Cierra una notificacion
     #[Route('/solicitudes/cerrar/{id}', name: 'solicitud_cerrar', methods: ['POST'])]
     public function cerrar(CierreSolicitudService $service, int $id): Response
     {
         try {
-            $service->cerrar($id);
+            $mensaje = $service->cerrar($id);
         } catch (ReglaNegocioException $e) {
             return new JsonResponse(['ok' => false, 'mensaje' => $e->getMessage()], 422);
         }
+
+        $this->addFlash('success', $mensaje);
         return new RedirectResponse('/solicitudes');
     }
 

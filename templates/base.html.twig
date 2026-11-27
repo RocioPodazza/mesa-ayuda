@@ -3,6 +3,16 @@
     <head><meta charset="UTF-8"><title>{% block titulo %}Mesa de ayuda{% endblock %}</title></head>
     <body>
         <h1>Mesa de ayuda</h1>
+
+        {# Mostrar mensajes de notificacion #}
+        {% for label, messages in app.flashes %}
+            {% for message in messages %}
+                <div style="padding: 12px; margin-bottom: 15px; border: 1px solid #2e7d32; background-color: #e8f5e9; color: #1b5e20; border-radius: 4px;">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endfor %}
         {% block contenido %}{% endblock %}
     </body>
+
 </html>
