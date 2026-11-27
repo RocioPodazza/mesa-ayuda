@@ -13,6 +13,7 @@ use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use App\Service\RegistroSolicitudService;
 use App\Exception\ReglaNegocioException;
 use App\Repository\SolicitudRepository;
+use App\Service\CierreSolicitudService;
 
 final class SolicitudController extends AbstractController
 {
@@ -91,6 +92,17 @@ final class SolicitudController extends AbstractController
             trim((string) $request->request->get('titulo', '')),
             trim((string) $request->request->get('descripcion', ''))
             );
+        } catch (ReglaNegocioException $e) {
+            return new JsonResponse(['ok' => false, 'mensaje' => $e->getMessage()], 422);
+        }
+        return new RedirectResponse('/solicitudes');
+    }
+
+    #[Route('/solicitudes/cerrar/{id}', name: 'solicitud_cerrar', methods: ['POST'])]
+    public function cerrar(CierreSolicitudService $service, int $id): Response
+    {
+        try {
+            $service->cerrar($id);
         } catch (ReglaNegocioException $e) {
             return new JsonResponse(['ok' => false, 'mensaje' => $e->getMessage()], 422);
         }

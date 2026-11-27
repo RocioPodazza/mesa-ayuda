@@ -1,0 +1,28 @@
+<?php
+
+namespace App\Service;
+
+use App\Exception\ReglaNegocioException;
+use App\Repository\SolicitudRepository;
+
+final class CierreSolicitudService
+{
+    public function __construct(
+        private SolicitudRepository $repository
+    ) {}
+
+    public function cerrar(int $id): void
+    {
+        $solicitud = $this->repository->findById($id);
+
+        if (!$solicitud) {
+            throw new ReglaNegocioException('La solicitud no existe.');
+        }
+
+        if ($solicitud['estado'] === 'cerrada') {
+            throw new ReglaNegocioException('La solicitud ya se encuentra cerrada.');
+        }
+
+        $this->repository->cerrarSolicitud($id);
+    }
+}

@@ -17,9 +17,9 @@ final class SolicitudRepository
         if (!$session->has('listadoDeSolicitudes')) {
             $session->set('listadoDeSolicitudes', [
                 201 => ['id' => '201', 'titulo' => 'Impresora rota', 'descripcion' => 'No enciende', 'estado' => 'abierta'],
-                202 => ['id' => '202', 'titulo' => 'Computadora rota', 'descripcion' => 'No enciende', 'estado' => 'abierta'],
+                202 => ['id' => '202', 'titulo' => 'Computadora rota', 'descripcion' => 'No enciende', 'estado' => 'enProceso'],
                 203 => ['id' => '203', 'titulo' => 'Teclado roto', 'descripcion' => 'No funciona ninguno de los enters', 'estado' => 'abierta'],
-                204 => ['id' => '204', 'titulo' => 'Monitor roto', 'descripcion' => 'La pantalla titila', 'estado' => 'abierta'],
+                204 => ['id' => '204', 'titulo' => 'Monitor roto', 'descripcion' => 'La pantalla titila', 'estado' => 'cerrada'],
                 205 => ['id' => '205', 'titulo' => 'Documentacion perdida', 'descripcion' => 'Faltan papeles', 'estado' => 'abierta']
             ]);
         }
@@ -42,7 +42,6 @@ final class SolicitudRepository
     {
         $session = $this->requestStack->getSession();
         $solicitudes = $this->findAll();
-        
         $nuevoId = empty($solicitudes) ? 201 : max(array_keys($solicitudes)) + 1;
 
         $solicitudes[$nuevoId] = [
@@ -53,7 +52,18 @@ final class SolicitudRepository
         ];
 
         $session->set('listadoDeSolicitudes', $solicitudes);
-
         return $nuevoId;
     }
+
+    public function cerrarSolicitud(int $id): void
+    {
+        $session = $this->requestStack->getSession();
+        $solicitudes = $this->findAll();
+
+        if (isset($solicitudes[$id])) {
+            $solicitudes[$id]['estado'] = 'cerrada';
+            $session->set('listadoDeSolicitudes', $solicitudes);
+        }
+    }
+
 }
