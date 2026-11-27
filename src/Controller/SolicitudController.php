@@ -90,14 +90,12 @@ final class SolicitudController extends AbstractController
     public function crear(RegistroSolicitudService $service, Request $request): Response
     {
         try {
-            [$id, $mensaje] = $service->registrar(
-            trim((string) $request->request->get('titulo', '')),
-            trim((string) $request->request->get('descripcion', ''))
-            );
+            //[$id, $mensaje] = $service->registrar (trim((string) $request->request->get('titulo', '')), trim((string) $request->request->get('descripcion', '')));
+            $id = $service->registrar (trim((string) $request->request->get('titulo')), trim((string) $request->request->get('descripcion')));
         } catch (ReglaNegocioException $e) {
             return new JsonResponse(['ok' => false, 'mensaje' => $e->getMessage()], 422);
         }
-        $this->addFlash('success', $mensaje);
+        //$this->addFlash('success', $mensaje); 
         return new RedirectResponse('/solicitudes');
     }
 
