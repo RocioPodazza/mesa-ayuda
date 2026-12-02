@@ -11,6 +11,7 @@
 
     {% if solicitud.estado != 'cerrada' %}
         <form method="POST" action="/solicitudes/cerrar/{{ id }}">
+            <input type="text" name="resolucion" placeholder="Resolución">
             <button type="submit">Cerrar solicitud</button>
         </form>
     {% endif %}

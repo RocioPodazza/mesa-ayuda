@@ -87,10 +87,10 @@ final class SolicitudController extends AbstractController
 
     //Cierra una notificacion
     #[Route('/solicitudes/cerrar/{id}', name: 'solicitud_cerrar', requirements: ['id' => '\d+'], methods: ['POST'])]
-    public function cerrar(int $id): Response
+    public function cerrar(Request $request, int $id): Response
     {
         try {
-            $mensaje = $this->cierre->cerrar($id);
+            $mensaje = $this->cierre->cerrar($id, trim((string) $request->request->get('resolucion', '')));
         } catch (ReglaNegocioException $e) {
             return new JsonResponse(['ok' => false, 'mensaje' => $e->getMessage()], 422);
         }

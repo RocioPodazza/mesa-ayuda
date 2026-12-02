@@ -12,7 +12,7 @@ final class CierreSolicitudService
         private SolicitudRepository $repository, private Notificador $notificador
     ) {}
 
-    public function cerrar(int $id): string
+    public function cerrar(int $id, string $resolucion): string
     {
         $solicitud = $this->repository->findById($id);
 
@@ -22,6 +22,10 @@ final class CierreSolicitudService
 
         if ($solicitud['estado'] === 'cerrada') {
             throw new ReglaNegocioException('La solicitud ya se encuentra cerrada.');
+        }
+
+        if (trim($resolucion) === '') {
+            throw new ReglaNegocioException('No se puede cerrar una solicitud sin resolucion.');
         }
 
         $this->repository->cerrarSolicitud($id);
