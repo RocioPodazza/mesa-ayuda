@@ -66,41 +66,21 @@ final class SolicitudController extends AbstractController
         return new Response($html);
     }
 
-    //Adiciona la nueva solicitud
-    /**#[Route('/solicitudes/crear', name: 'solicitud_crear', methods: ['POST'])]
-    public function crear(Request $request)
-    {
-        $session = $request->getSession();
-        $solicitudes = $this->getSolicitudes($session);
-
-        $descripcion = trim((string) $request->request->get('descripcion', ''));
-        if ($descripcion === '') {
-            return new Response ('Debe tener un titulo', 422);
-        }
-        $nuevoId = empty($solicitudes) ? 201 : max(array_keys($solicitudes)) + 1;
-
-        $solicitudes[$nuevoId] = ['titulo' => $descripcion, 'estado' => 'abierta'];
-        $session->set('listadoDeSolicitudes', $solicitudes);
-
-        return new RedirectResponse('/solicitudes');
-    }**/
-
     //Crear la solicitud
     #[Route('/solicitudes/crear', name: 'solicitud_crear', methods: ['POST'])]
     public function crear(RegistroSolicitudService $service, Request $request): Response
     {
         try {
-            //[$id, $mensaje] = $service->registrar (trim((string) $request->request->get('titulo', '')), trim((string) $request->request->get('descripcion', '')));
-            $id = $service->registrar (trim((string) $request->request->get('titulo')), trim((string) $request->request->get('descripcion')));
+            [$id, $mensaje] = $service->registrar (trim((string) $request->request->get('titulo', '')), trim((string) $request->request->get('descripcion', '')));
         } catch (ReglaNegocioException $e) {
             return new JsonResponse(['ok' => false, 'mensaje' => $e->getMessage()], 422);
         }
-        //$this->addFlash('success', $mensaje); 
+        $this->addFlash('success', $mensaje); 
         return new RedirectResponse('/solicitudes');
     }
 
     //Cierra una notificacion
-    #[Route('/solicitudes/cerrar/{id}', name: 'solicitud_cerrar', methods: ['POST'])]
+    #[Route('/solicitudes/cerrar/{id}', name: 'solicitud_cerrar', requirements: ['id' => '\d+'], methods: ['POST'])]
     public function cerrar(CierreSolicitudService $service, int $id): Response
     {
         try {
@@ -114,7 +94,7 @@ final class SolicitudController extends AbstractController
     }
 
     //Muestra la solicitud con el id buscado
-    #[Route('/solicitudes/{id}', name: 'solicitud_detalle', methods: ['GET'])]
+    #[Route('/solicitudes/{id}', name: 'solicitud_detalle', requirements: ['id' => '\d+'], methods: ['GET'])]
     public function detalle(int $id, Request $request, SolicitudRepository $repository): Response
     {
         $solicitud = $repository->findById($id);
