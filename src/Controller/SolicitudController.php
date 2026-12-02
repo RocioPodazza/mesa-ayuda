@@ -14,10 +14,16 @@ use App\Service\RegistroSolicitudService;
 use App\Exception\ReglaNegocioException;
 use App\Repository\SolicitudRepository;
 use App\Service\CierreSolicitudService;
-use App\Service\Notificador\Notificador;
 
 final class SolicitudController extends AbstractController
 {
+    public function __construct(
+        private RegistroSolicitudService $registro,
+        private CierreSolicitudService $cierre,
+        private SolicitudRepository $repository,
+    ) 
+    {
+    }
 
     private function getEstados (SessionInterface $session): array
     {
@@ -32,9 +38,9 @@ final class SolicitudController extends AbstractController
 
     //Muestra las solicitudes existentes
     #[Route('/solicitudes', name: 'solicitud_lista', methods: ['GET'])]
-    public function lista(Request $request, SolicitudRepository $repository): Response
+    public function lista(Request $request): Response
     {
-        $solicitudes = $repository->findAll();
+        $solicitudes = $this->repository->findAll();
         $estados = $this->getEstados($request->getSession());
         $estado = $request->query->get('estado');
         //Si se ingreso un estado = /solicitudes?estado=abierta
@@ -68,10 +74,10 @@ final class SolicitudController extends AbstractController
 
     //Crear la solicitud
     #[Route('/solicitudes/crear', name: 'solicitud_crear', methods: ['POST'])]
-    public function crear(RegistroSolicitudService $service, Request $request): Response
+    public function crear(Request $request): Response
     {
         try {
-            [$id, $mensaje] = $service->registrar (trim((string) $request->request->get('titulo', '')), trim((string) $request->request->get('descripcion', '')));
+            [$id, $mensaje] = $this->registro->registrar (trim((string) $request->request->get('titulo', '')), trim((string) $request->request->get('descripcion', '')));
         } catch (ReglaNegocioException $e) {
             return new JsonResponse(['ok' => false, 'mensaje' => $e->getMessage()], 422);
         }
@@ -81,10 +87,10 @@ final class SolicitudController extends AbstractController
 
     //Cierra una notificacion
     #[Route('/solicitudes/cerrar/{id}', name: 'solicitud_cerrar', requirements: ['id' => '\d+'], methods: ['POST'])]
-    public function cerrar(CierreSolicitudService $service, int $id): Response
+    public function cerrar(int $id): Response
     {
         try {
-            $mensaje = $service->cerrar($id);
+            $mensaje = $this->cierre->cerrar($id);
         } catch (ReglaNegocioException $e) {
             return new JsonResponse(['ok' => false, 'mensaje' => $e->getMessage()], 422);
         }
@@ -95,9 +101,9 @@ final class SolicitudController extends AbstractController
 
     //Muestra la solicitud con el id buscado
     #[Route('/solicitudes/{id}', name: 'solicitud_detalle', requirements: ['id' => '\d+'], methods: ['GET'])]
-    public function detalle(int $id, Request $request, SolicitudRepository $repository): Response
+    public function detalle(int $id): Response
     {
-        $solicitud = $repository->findById($id);
+        $solicitud = $this->repository->findById($id);
 
         if (!$solicitud) {
             return new Response('Solicitud no encontrada', 404);
